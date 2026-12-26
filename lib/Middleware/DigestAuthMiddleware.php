@@ -204,17 +204,7 @@ class DigestAuthMiddleware implements MiddlewareInterface
         if (null == $this->clientNonce) {
             $this->clientNonce = uniqid();
 
-            if (null == $this->nonceCount) {
-                // If nonceCount is not set then set it to 00000001.
-                $this->nonceCount = '00000001';
-            } else {
-                // If it is set then increment it.
-                ++$this->nonceCount;
-                // Ensure nonceCount is zero-padded at the start of the string to a length of 8
-                while (\strlen($this->nonceCount) < 8) {
-                    $this->nonceCount = '0'.$this->nonceCount;
-                }
-            }
+            $this->nonceCount = \sprintf('%08d', (int) $this->nonceCount + 1);
         }
 
         return $this->clientNonce;
