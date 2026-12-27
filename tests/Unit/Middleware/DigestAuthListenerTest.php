@@ -11,6 +11,23 @@ use PHPUnit\Framework\TestCase;
 
 class DigestAuthListenerTest extends TestCase
 {
+    public function testNonceCountWhenDiscardingClientNonce()
+    {
+        $middleware = new DigestAuthMiddleware('user1', 'user1');
+        $middleware->setOptions(DigestAuthMiddleware::OPTION_QOP_AUTH | DigestAuthMiddleware::OPTION_DISCARD_CLIENT_NONCE);
+        $request = new Request('GET', 'http://example.org/');
+        $response = new Response(401, [
+            'WWW-Authenticate' => 'Digest realm="test", nonce="abc", qop="auth"',
+        ]);
+        $middleware->handleResponse($request, $response, function () {});
+
+        foreach (['00000001', '00000002'] as $count) {
+            $middleware->handleRequest($request, function ($request) use ($count) {
+                $this->assertNotFalse(strpos($request->getHeaderLine('Authorization'), ' nc='.$count.','));
+            });
+        }
+    }
+
     public function testDigestAuthHeader()
     {
         $request = new Request('GET', 'http://test.webdav.org/auth-digest');
